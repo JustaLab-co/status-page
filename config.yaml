@@ -56,6 +56,7 @@ endpoints:
       - "[BODY].x402Version != \"\""     # it's real JSON, not a CDN error page
     alerts:
       - type: slack
+        description: "Every JAW API call fails while this is down: bundlers, paymaster and ENS resolution. Status: https://health.jaw.id"
 
   # /api/health reads the database and the pause flag. A paused server still
   # answers 200 here but refuses every other route, so paused must be false.
@@ -70,6 +71,7 @@ endpoints:
       - "[BODY].paused == false"
     alerts:
       - type: slack
+        description: "AI agents cannot use the JAW MCP tools while this is down. Status: https://health.jaw.id"
 
   # A USDC quote on Base through the proxy, the call wallets make before paying
   # gas in a token. An empty token list returns before any pricing, so it would
@@ -92,6 +94,7 @@ endpoints:
       - "[BODY].result.quotes[0].token == 0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913"
     alerts:
       - type: slack
+        description: "Wallets cannot pay gas in USDC or other tokens while this is down. Status: https://health.jaw.id"
         failure-threshold: 2           # probes every 15 min: Slack 15 to 30 min after an outage starts
 
   # ---------------------------------------------------------------------------
@@ -122,6 +125,7 @@ endpoints:
       # - "[BODY].result.data.records.coins[0].value == ${EXPECTED_ADDRESS}"
     alerts:
       - type: slack
+        description: "ENS names do not resolve to addresses while this is down. Status: https://health.jaw.id"
         send-on-resolved: true
 
   # ---------------------------------------------------------------------------
@@ -142,6 +146,7 @@ endpoints:
       - "[BODY].result.data[0].ens == ${KNOWN_NAME}"
     alerts:
       - type: slack
+        description: "Apps that resolve several ENS names in one call get errors while this is down. Status: https://health.jaw.id"
         send-on-resolved: true
 
   # ---------------------------------------------------------------------------
@@ -161,6 +166,7 @@ endpoints:
       - "[BODY].statusCode == 200"
     alerts:
       - type: slack
+        description: "Apps cannot show the ENS name of an address while this is down. Status: https://health.jaw.id"
         send-on-resolved: true
 
   # ---------------------------------------------------------------------------
@@ -188,6 +194,7 @@ endpoints:
     conditions: ["[STATUS] == 201", "[RESPONSE_TIME] < 5000", "[BODY].result == 0x9024"]
     alerts:
       - type: slack
+        description: "Smart account transactions on this chain fail while its bundler is down. Status: https://health.jaw.id"
 
   - <<: *bundler
     name: Arbitrum One
@@ -293,8 +300,9 @@ endpoints:
 alerting:
   slack:
     webhook-url: "${SLACK_WEBHOOK_URL}"
+    title: JAW status
     default-alert:
       failure-threshold: 3
       success-threshold: 2
       send-on-resolved: true
-      description: "JustaName health check failing"
+      description: "A JAW health check is failing. Status: https://health.jaw.id"
