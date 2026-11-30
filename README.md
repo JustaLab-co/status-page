@@ -38,7 +38,7 @@ Mobile views of both states are in [docs/screenshots](./docs/screenshots).
 
 Each alert names the check as `Group/Name`, says what users lose while it is down, and links https://health.jaw.id. The message comes from Gatus, titled "JAW status", and the text of each check lives in its `alerts` block in `config.yaml`. The same text follows the resolved message, so it describes the impact rather than saying the check is down.
 
-To see every alert without touching production or Slack, run `pnpm alert-test` in `web/` with Docker running. It starts Gatus on a copy of `config.yaml` where every check probes a local server that always fails, and that server also stands in for the Slack webhook. It prints each alert and fails unless all of them carry the JAW title, the status page link and the check's own failure threshold. CI runs it on every pull request.
+To see every alert without touching production or Slack, run `pnpm alert-test` in `web/` with Docker running. It starts Gatus on a copy of `config.yaml` where every check probes a local server that always fails, and that server also stands in for the Slack webhook. It prints each alert and fails unless each one has the JAW title, its own impact text, the status page link and the right failure threshold. It also fails if the Paymaster alert stops waiting for exactly 2 failures, or if the Batch resolution check is gone. CI runs it on every pull request.
 
 ## Cost — effectively $0
 

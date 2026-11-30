@@ -2,7 +2,8 @@
 // where every check probes a local sink that always fails, and the Slack
 // webhook is that same sink. Every real check then fires its real alert, with
 // no traffic to production and no real webhook. Fails unless each payload is
-// JAW branded, links the status page and reports the check's own threshold.
+// JAW branded, has its own impact text, ends with the status page link and
+// reports the check's threshold.
 import { execFileSync } from 'node:child_process'
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
@@ -22,7 +23,9 @@ interface Endpoint {
 interface Config {
   storage: unknown
   endpoints: Endpoint[]
-  alerting: { slack: { 'webhook-url': string; 'default-alert': { 'failure-threshold': number } } }
+  alerting: {
+    slack: { 'webhook-url': string; 'default-alert': { 'failure-threshold': number; description: string } }
+  }
 }
 
 interface Payload {
@@ -30,6 +33,10 @@ interface Payload {
 }
 
 const STATUS_PAGE = 'https://health.jaw.id'
+// Owner decisions the config must keep.
+const PAYMASTER = 'Core services/Paymaster'
+const PAYMASTER_THRESHOLD = 2
+const REQUIRED = [PAYMASTER, 'ENS resolution/Batch resolution']
 const TIMEOUT_MS = 60_000
 const container = 'status-page-alert-test'
 
@@ -91,8 +98,9 @@ try {
   sink.close()
 }
 
-const defaultThreshold = config.alerting.slack['default-alert']['failure-threshold']
-const failures: string[] = []
+const defaults = config.alerting.slack['default-alert']
+const names = config.endpoints.map((endpoint) => `${endpoint.group}/${endpoint.name}`)
+const failures = REQUIRED.filter((name) => !names.includes(name)).map((name) => `${name}: check is gone`)
 for (const endpoint of config.endpoints) {
   const name = `${endpoint.group}/${endpoint.name}`
   const attachment = received.get(name)?.attachments[0]
@@ -101,9 +109,12 @@ for (const endpoint of config.endpoints) {
     continue
   }
   console.log(`${attachment.title} | ${attachment.text.replaceAll('\n', ' ')}`)
-  const threshold = endpoint.alerts?.[0]?.['failure-threshold'] ?? defaultThreshold
+  const threshold = name === PAYMASTER
+    ? PAYMASTER_THRESHOLD
+    : endpoint.alerts?.[0]?.['failure-threshold'] ?? defaults['failure-threshold']
   if (attachment.title !== 'JAW status') failures.push(`${name}: title is "${attachment.title}"`)
-  if (!attachment.text.includes(STATUS_PAGE)) failures.push(`${name}: no ${STATUS_PAGE} link`)
+  if (!attachment.text.endsWith(`Status: ${STATUS_PAGE}`)) failures.push(`${name}: does not end with the ${STATUS_PAGE} link`)
+  if (attachment.text.includes(defaults.description)) failures.push(`${name}: no impact text of its own`)
   if (/justaname/i.test(attachment.text)) failures.push(`${name}: still says JustaName`)
   if (!attachment.text.includes(`failed ${threshold} time(s)`)) failures.push(`${name}: threshold is not ${threshold}`)
 }

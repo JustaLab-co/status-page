@@ -56,7 +56,7 @@ endpoints:
       - "[BODY].x402Version != \"\""     # it's real JSON, not a CDN error page
     alerts:
       - type: slack
-        description: "Every JAW API call fails while this is down: bundlers, paymaster and ENS resolution. Status: https://health.jaw.id"
+        description: "JAW API calls fail or answer slowly while this is down: bundlers, paymaster and ENS resolution. Status: https://health.jaw.id"
 
   # /api/health reads the database and the pause flag. A paused server still
   # answers 200 here but refuses every other route, so paused must be false.
@@ -125,7 +125,7 @@ endpoints:
       # - "[BODY].result.data.records.coins[0].value == ${EXPECTED_ADDRESS}"
     alerts:
       - type: slack
-        description: "ENS names do not resolve to addresses while this is down. Status: https://health.jaw.id"
+        description: "ENS names fail to resolve, or skip the CCIP-Read path, while this is down. Status: https://health.jaw.id"
         send-on-resolved: true
 
   # ---------------------------------------------------------------------------
