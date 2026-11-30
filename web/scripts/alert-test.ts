@@ -81,17 +81,26 @@ const env = [...vars].flatMap((name) => ['-e', `${name}=placeholder`])
 // A cancelled run can leave the container behind.
 execFileSync('docker', ['rm', '-f', container], { stdio: 'ignore' })
 execFileSync('docker', [
-  'run', '-d', '--rm', '--name', container,
+  'run', '-d', '--name', container,
   '--add-host', 'host.docker.internal:host-gateway',
   '-v', `${dir}/config.yaml:/config/config.yaml:ro`,
   ...env,
   compose.services.gatus.image,
 ], { stdio: ['ignore', 'ignore', 'inherit'] })
 
+const inspect = (format: string) =>
+  execFileSync('docker', ['inspect', '-f', format, container], { encoding: 'utf8' }).trim()
+
+// No --rm, so a Gatus that refuses the config or crashes keeps its logs until
+// the finally block removes it.
 try {
   const deadline = Date.now() + TIMEOUT_MS
-  while (received.size < config.endpoints.length && Date.now() < deadline) {
+  while (received.size < config.endpoints.length && Date.now() < deadline && inspect('{{.State.Running}}') === 'true') {
     await new Promise((resolve) => setTimeout(resolve, 500))
+  }
+  if (received.size < config.endpoints.length) {
+    console.error(`Gatus container is ${inspect('{{.State.Status}} (exit code {{.State.ExitCode}})')}. Last 100 log lines:`)
+    execFileSync('docker', ['logs', '--tail', '100', container], { stdio: ['ignore', 2, 2] })
   }
 } finally {
   execFileSync('docker', ['rm', '-f', container], { stdio: 'ignore' })
