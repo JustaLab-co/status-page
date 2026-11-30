@@ -71,13 +71,15 @@ writeFileSync(join(dir, 'config.yaml'), stringify(config))
 const vars = new Set([...configText.matchAll(/\$\{(\w+)\}/g)].map((m) => m[1]))
 const env = [...vars].flatMap((name) => ['-e', `${name}=placeholder`])
 
+// A cancelled run can leave the container behind.
+execFileSync('docker', ['rm', '-f', container], { stdio: 'ignore' })
 execFileSync('docker', [
   'run', '-d', '--rm', '--name', container,
   '--add-host', 'host.docker.internal:host-gateway',
   '-v', `${dir}/config.yaml:/config/config.yaml:ro`,
   ...env,
   compose.services.gatus.image,
-], { stdio: 'ignore' })
+], { stdio: ['ignore', 'ignore', 'inherit'] })
 
 try {
   const deadline = Date.now() + TIMEOUT_MS
