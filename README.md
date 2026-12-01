@@ -34,6 +34,12 @@ This is how a partial outage reads, here with the MCP server down and the Base b
 
 Mobile views of both states are in [docs/screenshots](./docs/screenshots).
 
+## Slack alerts
+
+Each alert names the check as `Group/Name`, says what users lose while it is down, and links https://health.jaw.id. The message comes from Gatus, titled "JAW status", and the text of each check lives in its `alerts` block in `config.yaml`. Gatus adds the same text to the resolved message, so it describes the impact, which reads right on recovery too.
+
+To see every alert without touching production or Slack, run `pnpm alert-test` in `web/` with Docker running. It starts Gatus on a copy of `config.yaml` where every check probes a local server that always fails, and that server also stands in for the Slack webhook. It prints each alert and fails unless each one has the JAW title, its own impact text, the status page link and the right failure threshold. It also fails if the Paymaster alert stops waiting for exactly 2 failures, or if the Batch resolution check is gone. CI runs it on every pull request.
+
 ## Cost — effectively $0
 
 - **Liveness**: static JSON, no auth, no RPC. Free.

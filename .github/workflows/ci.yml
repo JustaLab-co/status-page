@@ -42,3 +42,23 @@ jobs:
       - run: curl -fsS --retry 30 --retry-delay 1 --retry-all-errors http://localhost:8080/health
       - if: failure()
         run: docker compose -f docker-compose.local.yml logs gatus
+
+  # Every check fails against a local sink, which also stands in for Slack.
+  # The job fails unless each alert is JAW branded and links the status page.
+  slack-alerts:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: web/package.json
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: web/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm alert-test

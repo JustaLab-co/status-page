@@ -124,7 +124,7 @@ New dependencies come through pnpm with `minimumReleaseAge: 10080` (7 days).
 - **Gatus API changes on upgrade.** The image is pinned, and the web app validates the payload so a changed shape shows "Status unavailable" instead of wrong states.
 - **More probes on the api key.** 20 bundler checks every 5 minutes are 10 times the previous api-key validations. They are cheap, but they show up in that key's usage, so the key should be one used only for monitoring.
 - **Paymaster price reads.** One quote every 15 minutes adds about 96 price reads a day to the paymaster's price source.
-- **One failed probe shows down.** The page reflects the latest probe, so a blip shows for up to one interval. Slack alerts still wait for 3 failures in a row.
+- **One failed probe shows down.** The page reflects the latest probe, so a blip shows for up to one interval. Slack alerts still wait for 3 failures in a row, 2 for the paymaster.
 - **Alert noise.** A proxy outage fires one Slack alert per keyed check, about 22 at once.
 - **History resets.** Renamed checks start a new history in Gatus.
 - **Deploy change.** The droplet needs `docker compose up -d --build --force-recreate` once, or Caddy keeps its old config and the public domain still serves `/api/v1/endpoints/statuses` and `/metrics`. Both must answer 404 after the upgrade. The Gatus dashboard moves behind an SSH tunnel.
